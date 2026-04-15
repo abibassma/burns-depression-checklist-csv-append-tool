@@ -22,6 +22,8 @@ Built as a companion tool for [Burns Depression Checklist Graph](https://github.
 
 <!-- TOC --><a name="-link-to-website"></a>
 # [🔗 Link to Website]([https://en.wikipedia.org/wiki/List_of_suicide_crisis_lines](https://abibassma.github.io/burns-depression-checklist-csv-append-tool/))
+[🔗 Link to Website]([https://en.wikipedia.org/wiki/List_of_suicide_crisis_lines](https://abibassma.github.io/burns-depression-checklist-csv-append-tool/))
+
 
 <!-- TOC --><a name="-content-warning-cw"></a>
 ## 🚨 Content Warning (CW)
