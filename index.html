@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BDC CSV Append Tool</title>
+<!-- https://simplecss.org/ -->
+<link rel="stylesheet" href="https://cdn.simplecss.org/simple.min.css">
+</head>
+<body>
+<header>
+  <h1>Burns Depression Checklist (BDC) CSV Append Tool</h1>
+  <p>CSV tool: import, fill, append, and export.</p>
+</header>
+
+
+<hr>
+<!-- CW and Disclaimer and JavaScript Note-->
+<article id="content-warning-cw">
+  <h2>🚨 Content Warning (CW)</h2>
+  <p>
+    This project contains references to <strong>depression</strong> and <strong>suicidal ideation</strong>.
+    If you may be affected by this content, please take care and seek support if needed.
+  </p>
+  <p>
+    <strong>If you feel like you may harm yourself, <em>please</em>, please call a crisis hotline.</strong>
+    <a href="https://en.wikipedia.org/wiki/List_of_suicide_crisis_lines" target="_blank" rel="noopener noreferrer">
+      List of suicide crisis lines
+    </a>
+  </p>
+</article>
+
+<article id="disclaimer">
+  <h2>⚠️ Disclaimer / Privacy</h2>
+  <p>
+    This tool is for educational purposes, personal tracking, and visualization only; it is <strong>not</strong> a clinical diagnostic tool.
+    Please consult a mental health professional rather than a random internet person like me
+  </p>
+  <p>
+    All user data (CSV files) remain local to your machine unless you choose to upload or commit them.
+    <strong>Do not commit personal data (CSV) to public repositories.</strong>
+  </p>
+  <p>
+    <em>If you share outputs, remove or redact identifying details first (such as timestamps).</em>
+  </p>
+  <p>
+    This project does not send your data anywhere; any external integrations (for example, Google Sheets export) are optional.
+    Review those services' privacy policies before use.
+  </p>
+</article>
+
+
+<article id="javascript-note">
+  <h2>ℹ️ JavaScript Required</h2>
+  <p>
+    This site relies on JavaScript to load CSV files, compute scores, append rows, and produce the downloadable CSV.
+    Please enable JavaScript in your browser to use the full functionality of this tool.
+  </p>
+  <p>
+    If JavaScript is disabled, the questionnaire will be visible but interactive features (file import/export, calculations, and previews) will not work.
+  </p>
+</article>
+
+<!--End of notes-->
+
+<!--CSV INPUT -->
+<h2>Load CSV</h2>
+<p> Choose existing file to append to. <em>If none, leave blank and download will contain header + new row.</em></p>
+
+
+<input type="file" id="csvFile" accept=".csv" />
+
+<h2>Append a new row of data</h2>
+<fieldset>
+  <legend>Respondent data / timestamp</legend>
+  <label>Horodateur (auto): <input type="text" id="timestamp" readonly class="small"></label>
+</fieldset>
+
+<fieldset>
+  <legend><h3>Burns Depression Checklist</h3></legend>
+Based on Burns Depression Checklist table (2–1, page 20) from the book: Feeling Good: the new mood therapy by David D. Burns.
+
+<p><em>*Copyright © 1984 by David D. Burns, M.D. (Revised, 1996.)</em></p>
+
+<h4>Instructions:</h4>
+
+<p>Indicate how much you have experienced each symptom during the past week, including today.</p>
+
+<p>Please answer all 25 items.</p>
+
+<ul>
+<li>0: Not at all </li>
+<li>1: Somewhat</li>
+<li>2: Moderately</li>
+<li>3: A lot</li>
+<li>4: Extremely</li>
+</ul>
+
+<h3>Questions:</h3>
+<!-- QUESTIONS HERE -->
+  <div id="questions"></div>
+
+</fieldset>
+
+<fieldset>
+  <legend>Computed Scores</legend>
+  <div class="row">
+    <label>Sui-score: <input type="number" id="score" readonly class="small"></label>
+    <label>BDC Score: <input type="number" id="bdcScore" readonly class="small"></label>
+    <!--<label>Sui-score (multip.): <input type="number" id="suiScore" readonly class="small"></label>-->
+    <!-- We won't need sui-score multiplier here-->
+  </div>
+</fieldset>
+
+<button id="calc">Calculate & Append</button>
+<button id="download" disabled>Download updated CSV</button>
+
+<h2>Preview CSV (last 10 rows)</h2>
+<pre id="preview">No CSV loaded.</pre>
+
+<footer>
+  <p>
+   Powered by 🫖 Hosted on <a href="https://docs.github.com/en/pages"> GitHub Pages</a>
+   <br>
+    CSS Style Sheet: <a href="https://simplecss.org/" target="_blank" rel="noopener noreferrer">simple CSS</a> | 
+    GitHub Repo: <a href="https://github.com/abibassma/burns-depression-checklist-csv-append-tool" target="_blank" rel="noopener noreferrer">burns-depression-checklist-csv-append-tool</a>
+    <br>
+    <em>This tool doesn't replace therapy, but it's cheaper. Don't take advice from a website, reach out instead to a trained mental health professional.</em>
+    <!-- It’s okay to not be okay! Ask for help! -->
+  </p>
+</footer>
+
+<script>
+// --- Configuration: define the BDC items and scoring ---
+const ITEMS = [
+// Should I mark the types of questions? Maybe for later... hmmm
+
+// Thoughts and Feelings
+  { id: 'q1', text: '1. Feeling sad or down in the dumps', type: 'scale', max: 4 },
+  { id: 'q2', text: '2. Feeling unhappy or blue', type: 'scale', max: 4 },
+  { id: 'q3', text: '3. Crying spells or tearfulness', type: 'scale', max: 4 },
+  { id: 'q4', text: '4. Feeling discouraged', type: 'scale', max: 4 },
+  { id: 'q5', text: '5. Feeling hopeless', type: 'scale', max: 4 },
+  { id: 'q6', text: '6. Low self-esteem', type: 'scale', max: 4 },
+  { id: 'q7', text: '7. Feeling worthless or inadequate', type: 'scale', max: 4 },
+  { id: 'q8', text: '8. Guilt or shame', type: 'scale', max: 4 },
+  { id: 'q9', text: '9. Criticizing yourself or blaming yourself', type: 'scale', max: 4 },
+  { id: 'q10', text: '10. Difficulty making decisions', type: 'scale', max: 4 },
+// Activities and Personal Relationships
+  { id: 'q11', text: '11. Loss of interest in family, friends or colleagues', type: 'scale', max: 4 },
+  { id: 'q12', text: '12. Loneliness', type: 'scale', max: 4 },
+  { id: 'q13', text: '13. Spending less time with family or friends', type: 'scale', max: 4 },
+  { id: 'q14', text: '14. Loss of motivation', type: 'scale', max: 4 },
+  { id: 'q15', text: '15. Loss of interest in work or other activities', type: 'scale', max: 4 },
+  { id: 'q16', text: '16. Avoiding work or other activities', type: 'scale', max: 4 },
+  { id: 'q17', text: '17. Loss of pleasure or satisfaction in life', type: 'scale', max: 4 },
+ // Physical Symptoms
+  { id: 'q18', text: '18. Feeling tired', type: 'scale', max: 4 },
+  { id: 'q19', text: '19. Difficulty sleeping or sleeping too much', type: 'scale', max: 4 },
+  { id: 'q20', text: '20. Decreased or increased appetite', type: 'scale', max: 4 },
+  { id: 'q21', text: '21. Loss of interest in sex', type: 'scale', max: 4 },
+  { id: 'q22', text: '22. Worrying about your health', type: 'scale', max: 4 },
+  
+//Suicidal Urges**
+//**Anyone with suicidal urges should seek help from a mental health professional.
+// This message is very important to add here
+  { id: 'q23', text: '23. Do you have any suicidal thoughts?', type: 'scale', max: 4 },
+  { id: 'q24', text: '24. Would you like to end your life?', type: 'scale', max: 4 },
+  { id: 'q25', text: '25. Do you have a plan for harming yourself?', type: 'scale', max: 4 },
+];
+
+/*
+// --- Form UI builder ---
+const qContainer = document.getElementById('questions');
+ITEMS.forEach(it=>{
+  const fs = document.createElement('div');
+  fs.innerHTML = `<label><li>${it.text}</li></label>`;
+  if(it.type === 'scale'){
+    const sel = document.createElement('select');
+    sel.id = it.id;
+    for(let i=0;i<=it.max;i++){
+      const opt = document.createElement('option'); opt.value = i; opt.text = i;
+      sel.appendChild(opt);
+    }
+    fs.appendChild(sel);
+  }
+  qContainer.appendChild(fs);
+});
+*/
+
+// --- Form UI builder ---
+const qContainer = document.getElementById('questions');
+let currentCategory = null;
+
+ITEMS.forEach((it, index) => {
+  // Categories, see the comments in ITEMS
+  let category = null;
+  if (index <= 9) category = 'Thoughts and Feelings';
+  else if (index <= 16) category = 'Activities and Personal Relationships';
+  else if (index <= 21) category = 'Physical Symptoms';
+  else if (index <= 24) category = 'Suicidal Urges';
+
+  // Add category header if it changed
+  if (category && category !== currentCategory) {
+    currentCategory = category;
+    const catHeader = document.createElement('h4');
+    catHeader.textContent = category;
+    qContainer.appendChild(catHeader);
+
+    // Add warning for suicidal urges section
+    if (category === 'Suicidal Urges') {
+      const warning = document.createElement("div");
+      warning.style.class = "notice";
+      warning.style.background = '#fee2e2';
+      warning.style.border = '1px solid #fca5a5';
+      warning.style.borderRadius = '6px';
+      warning.style.padding = '12px';
+      warning.style.marginBottom = '16px';
+      warning.style.color = '#7f1d1d';
+      // warning.style.fontSize = '0.95rem';
+      warning.innerHTML = `
+        <strong>⚠️ Important:</strong> Anyone with suicidal urges should seek help from a mental health professional immediately.
+        <br><a href="https://en.wikipedia.org/wiki/List_of_suicide_crisis_lines" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Find a crisis hotline near you</a>.
+      `;
+      qContainer.appendChild(warning);
+    }
+  }
+
+
+  // Create question item
+  const fs = document.createElement('div');
+  // fs.style.marginBottom = '14px';
+  fs.innerHTML = `<label>${it.text}</label>`;
+  
+  if (it.type === 'scale') {
+    const sel = document.createElement('select');
+    sel.id = it.id;
+    for (let i = 0; i <= it.max; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.text = i;
+      sel.appendChild(opt);
+    }
+    fs.appendChild(sel);
+  }
+  qContainer.appendChild(fs);
+});
+
+
+
+// --- Utilities for CSV ---
+function parseCSV(text){
+  // Very simple CSV parsing (no embedded newlines in fields). Returns array of rows (arrays).
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  return lines.map(l => l.split(',').map(s => s.replace(/^"|"$/g,'').trim()));
+}
+function serializeCSV(rows){
+  return rows.map(r => r.map(cell => {
+    if(cell == null) return '';
+    const s = String(cell);
+    return (s.includes(',') || s.includes('"')) ? `"${s.replace(/"/g,'""')}"` : s;
+  }).join(',')).join('\n');
+}
+
+// --- State ---
+let csvRows = null; // array of arrays
+
+// --- Timestamp ---
+function setTimestampNow(){
+  const now = new Date();
+  // Format: DD/MM/YYYY HH:MM:SS
+  // I could consider adding the MM/DD format DayFirst
+  const pad = n => String(n).padStart(2,'0');
+  const ts = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.getElementById('timestamp').value = ts;
+}
+setTimestampNow();
+
+// --- File load ---
+document.getElementById('csvFile').addEventListener('change', async (ev)=>{
+  const f = ev.target.files[0];
+  if(!f) return;
+  const text = await f.text();
+  try{
+    csvRows = parseCSV(text);
+    updatePreview();
+    document.getElementById('download').disabled = false;
+  }catch(e){
+    alert('Error parsing CSV: '+e);
+  }
+});
+
+// --- Scoring logic ---
+function computeScores(values){
+  // values: map id -> numeric value
+  // BDC Score: sum of scales
+  // Score : sum of questions q23, q24 and q25
+  let bdcScore = 0;
+  let score = 0;
+  const special = new Set(['q23','q24','q25']);
+
+  ITEMS.forEach(it => {
+    const v = Number(values[it.id] || 0);
+    if (it.type === 'scale') {
+      bdcScore += v;
+      if (special.has(it.id)) score += v;
+    }
+  });
+
+  return { score, bdcScore };
+}
+
+// --- Calculate and append ---
+document.getElementById('calc').addEventListener('click', ()=>{
+  // collect answers
+  const values = {};
+  ITEMS.forEach(it => { values[it.id] = document.getElementById(it.id).value; });
+  const { score, bdcScore} = computeScores(values);
+  document.getElementById('score').value = score;
+  document.getElementById('bdcScore').value = bdcScore;
+
+  const horodateur = document.getElementById('timestamp').value || '';
+  // Construct new row matching: Horodateur,Score,BDC Score
+  const newRow = [horodateur, score, bdcScore];
+
+  if(!csvRows || csvRows.length === 0){
+    // create header + row
+    csvRows = [
+      ['Horodateur','Score','BDC Score'],
+      newRow
+    ];
+  } else {
+    csvRows.push(newRow);
+  }
+
+  updatePreview();
+  document.getElementById('download').disabled = false;
+  setTimestampNow(); // update for next entry
+});
+
+// --- Preview and download ---
+function updatePreview(){
+  if(!csvRows){ document.getElementById('preview').textContent = 'No CSV loaded.'; return; }
+  const last = csvRows.slice(-10);
+  document.getElementById('preview').textContent = serializeCSV(last);
+}
+
+document.getElementById('download').addEventListener('click', ()=>{
+  if(!csvRows) return;
+  const csvText = serializeCSV(csvRows);
+  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'bdc-updated.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
